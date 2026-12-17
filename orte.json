@@ -1,0 +1,82 @@
+{
+ "accademia-di-venezia": {
+  "lat": 45.4312,
+  "lon": 12.3282
+ },
+ "aparecida": {
+  "lat": -22.8495,
+  "lon": -45.2325
+ },
+ "arcoverde": {
+  "lat": -8.4189,
+  "lon": -37.0539
+ },
+ "bologna": {
+  "lat": 44.4949,
+  "lon": 11.3426
+ },
+ "brasilia": {
+  "lat": -15.7939,
+  "lon": -47.8828
+ },
+ "chiavenna": {
+  "lat": 46.3209,
+  "lon": 9.3982
+ },
+ "ferrara": {
+  "lat": 44.8381,
+  "lon": 11.6198
+ },
+ "florenz": {
+  "lat": 43.7696,
+  "lon": 11.2558
+ },
+ "grignan": {
+  "lat": 44.4197,
+  "lon": 4.9083
+ },
+ "lisboa": {
+  "lat": 38.7223,
+  "lon": -9.1393
+ },
+ "london": {
+  "lat": 51.5074,
+  "lon": -0.1278
+ },
+ "ova-da-fedacla": {
+  "lat": 46.408,
+  "lon": 9.772
+ },
+ "ova-da-la-tscheppa": {
+  "lat": 46.441,
+  "lon": 9.762
+ },
+ "recife": {
+  "lat": -8.0476,
+  "lon": -34.877
+ },
+ "rio-de-janeiro": {
+  "lat": -22.9068,
+  "lon": -43.1729
+ },
+ "sao-paulo": {
+  "lat": -23.5505,
+  "lon": -46.6333
+ },
+ "serra-talhada": {
+  "lat": -7.9858,
+  "lon": -38.2958
+ },
+ "sils-maria": {
+  "lat": 46.4296,
+  "lon": 9.7655
+ },
+ "wien": {
+  "lat": 48.2082,
+  "lon": 16.3738
+ },
+ "wuppertal": {
+  "lat": 51.2562,
+  "lon": 7.1508
+ }
+}

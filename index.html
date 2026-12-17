@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas – Unter dem Gesetz</title>
+<meta name="claude:search" content="Interaktiver Atlas zum Blog Unter dem Gesetz: ein Netzwerkgraph der Beiträge, umschaltbar nach Personen, Orten und Sachregister, eine Weltkarte der Orte und eine Zeitleiste aller Beiträge. Dunkelblauer Grund mit hellblauen und pinken Markierungen; jedes Element verlinkt auf die Beiträge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--sky:#8fd3ff;--pink:#ff5c8a;--ink:#fff;--dim:#9fb3c8;--line:#1d3d5f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--sky)}
+header{padding:20px clamp(16px,3vw,32px) 8px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0}
+h1 small{display:block;font-size:16px;color:var(--dim);font-weight:400;margin-top:6px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a,.seg button,.pre button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);padding:10px 16px;min-height:44px;border-radius:999px;cursor:pointer;text-decoration:none}
+nav a[aria-current],.seg button[aria-pressed=true],.pre button:hover{background:var(--sky);color:var(--bg);border-color:var(--sky)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;border-top:1px solid var(--line);min-height:calc(100vh - 120px)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;display:none;flex-direction:column;min-height:70vh}
+.view.on{display:flex}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px clamp(16px,3vw,32px)}
+.seg,.pre{display:flex;gap:4px;flex-wrap:wrap}
+input[type=search]{font:inherit;font-size:16px;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;width:min(260px,100%)}
+.hint{color:var(--dim);font-size:14px}
+svg{display:block;width:100%;flex:1;min-height:60vh;touch-action:none}
+aside{background:var(--deep);border-left:1px solid var(--line);padding:20px;overflow:auto;max-height:calc(100vh - 120px);position:sticky;top:0}
+@media(max-width:860px){aside{border-left:0;border-top:1px solid var(--line);max-height:none;position:static}}
+aside h2{font-weight:300;font-size:28px;line-height:1.1;margin:4px 0 8px}
+aside .k{color:var(--pink);font-size:14px}
+aside ul{list-style:none;padding:0;margin:12px 0}
+aside li{padding:8px 0;border-bottom:1px solid var(--line)}
+aside li span{display:block;color:var(--dim);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer}
+.chips button.ort{border-color:var(--pink)}
+.chips button.sach{border-color:var(--sky)}
+.lbl{font-size:12px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;pointer-events:none}
+.tick{font-size:13px;fill:var(--dim)}
+footer{padding:14px clamp(16px,3vw,32px);color:var(--dim);font-size:13px;border-top:1px solid var(--line)}
+#load{padding:40px;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Atlas<small>Die Beiträge von <a href="https://unterdemgesetz.de/">Unter dem Gesetz</a> als Netz, Karte und Zeitleiste</small></h1>
+<nav id="nav"><a href="#graph">Graph</a><a href="#karte">Karte</a><a href="#zeit">Zeitleiste</a></nav>
+</header>
+<main>
+<div>
+<p id="load">Lade Daten …</p>
+<section class="view" id="v-graph">
+<div class="bar">
+<div class="seg" id="mode"><button data-m="person">Personen</button><button data-m="ort">Orte</button><button data-m="sach">Sachregister</button></div>
+<input type="search" id="q" placeholder="Suchen …" aria-label="Im Graphen suchen">
+<span class="hint">Weiße Punkte sind Beiträge. Ziehen, zoomen, anklicken.</span>
+</div>
+<svg id="g"></svg>
+</section>
+<section class="view" id="v-karte">
+<div class="bar">
+<div class="pre" id="pre"><button data-r="all">Alle Orte</button><button data-r="br">Pernambuco und Brasilien</button><button data-r="eu">Europa</button><button data-r="alp">Engadin und Bergell</button></div>
+<span class="hint">Kreisgröße = Zahl der Beiträge.</span>
+</div>
+<svg id="m"></svg>
+</section>
+<section class="view" id="v-zeit">
+<div class="bar"><span class="hint">Jeder Punkt ist ein Beitrag. Oben alle, darunter die größeren Sachregister-Einträge. Eine Auswahl im Graphen oder auf der Karte wird hier pink markiert.</span></div>
+<svg id="t"></svg>
+</section>
+</div>
+<aside id="side"><p class="k">Auswahl</p><h2>Nichts gewählt</h2><p class="hint">Klicke auf eine Person, einen Ort, ein Register oder einen Beitrag.</p></aside>
+</main>
+<footer>Stand der Daten: <span id="built"></span>. Quelle: Schlagwörter (Personen- und Ortsregister) und Kategorien (Sachregister) des Blogs. Kartengrundlage: Natural Earth.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const KIND={person:'Person',ort:'Ort',sach:'Sachregister'};
+const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'});
+let D,T,byTerm,sel=null,mode='person',world=null;
+const listeners=[];
+const select=s=>{sel=s;side();listeners.forEach(f=>f())};
+const hiPosts=()=>{if(!sel)return null;if(sel.type==='post')return new Set([sel.id]);return new Set(byTerm.get(sel.id).map(p=>p.id))};
+
+function side(){
+  const a=document.getElementById('side');
+  if(!sel){a.innerHTML='<p class="k">Auswahl</p><h2>Nichts gewählt</h2><p class="hint">Klicke auf eine Person, einen Ort, ein Register oder einen Beitrag.</p>';return}
+  if(sel.type==='post'){
+    const p=D.posts.find(x=>x.id===sel.id);
+    const chips=p.terms.map(k=>T.get(k)).sort((x,y)=>x.kind.localeCompare(y.kind)||x.name.localeCompare(y.name,'de'));
+    a.innerHTML=`<p class="k">Beitrag · ${esc(fmt(p.date))}</p><h2>${esc(p.title)}</h2><p><a href="${esc(p.url)}">Beitrag lesen</a></p><div class="chips">${chips.map(t=>`<button class="${t.kind}" data-t="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div>`;
+  }else{
+    const t=T.get(sel.id),ps=byTerm.get(t.id).slice().sort((x,y)=>y.date.localeCompare(x.date));
+    a.innerHTML=`<p class="k">${KIND[t.kind]} · ${ps.length} Beitr${ps.length===1?'ag':'äge'}</p><h2>${esc(t.name)}</h2><p><a href="${esc(t.url)}">Im Register öffnen</a></p><ul>${ps.map(p=>`<li><a href="${esc(p.url)}">${esc(p.title)}</a><span>${esc(fmt(p.date))} · <button class="lnk" data-p="${p.id}" style="font:inherit;background:none;border:0;color:var(--dim);text-decoration:underline;cursor:pointer;padding:0">im Atlas zeigen</button></span></li>`).join('')}</ul>`;
+  }
+}
+document.getElementById('side').addEventListener('click',e=>{
+  const t=e.target.closest('[data-t]'),p=e.target.closest('[data-p]');
+  if(t){const k=T.get(t.dataset.t).kind;if(k!==mode&&route()==='graph')setMode(k);select({type:'term',id:t.dataset.t})}
+  if(p)select({type:'post',id:+p.dataset.p});
+});
+
+/* ---------- Graph ---------- */
+let G={};
+function setMode(m){mode=m;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));buildGraph()}
+document.getElementById('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+function buildGraph(){
+  const svg=d3.select('#g');svg.selectAll('*').remove();if(G.sim)G.sim.stop();
+  const W=svg.node().clientWidth||800,H=svg.node().clientHeight||600;
+  const terms=D.terms.filter(t=>t.kind===mode);
+  const posts=D.posts.filter(p=>p.terms.some(k=>T.get(k).kind===mode));
+  const nodes=[...posts.map(p=>({id:'p'+p.id,post:p,r:3.5})),...terms.map(t=>({id:t.id,term:t,r:4+Math.sqrt(byTerm.get(t.id).length)*3}))];
+  const links=[];posts.forEach(p=>p.terms.forEach(k=>{if(T.get(k).kind===mode)links.push({source:'p'+p.id,target:k})}));
+  const root=svg.append('g');
+  svg.call(d3.zoom().scaleExtent([.3,6]).on('zoom',e=>root.attr('transform',e.transform)));
+  const col=mode==='ort'?'#ff5c8a':'#8fd3ff';
+  const L=root.append('g').attr('stroke','#2b5a85').attr('stroke-opacity',.55).selectAll('line').data(links).join('line');
+  const N=root.append('g').selectAll('circle').data(nodes).join('circle')
+    .attr('r',d=>d.r).attr('fill',d=>d.post?'#fff':col).attr('stroke','#0a2540').attr('stroke-width',1.2).style('cursor','pointer')
+    .on('click',(e,d)=>{e.stopPropagation();select(d.post?{type:'post',id:d.post.id}:{type:'term',id:d.term.id})});
+  N.append('title').text(d=>d.post?d.post.title:d.term.name);
+  const minLab=mode==='sach'?3:mode==='person'?10:1;
+  const Lb=root.append('g').selectAll('text').data(nodes.filter(d=>d.term)).join('text').attr('class','lbl').attr('dy',-8).attr('text-anchor','middle').text(d=>d.term.name.split(',')[0]);
+  const sim=d3.forceSimulation(nodes).force('link',d3.forceLink(links).id(d=>d.id).distance(mode==='sach'?40:30).strength(.25))
+    .force('charge',d3.forceManyBody().strength(d=>d.term?-60-d.r*6:-25)).force('center',d3.forceCenter(W/2,H/2)).force('x',d3.forceX(W/2).strength(.04)).force('y',d3.forceY(H/2).strength(.06))
+    .force('coll',d3.forceCollide(d=>d.r+2));
+  N.call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.2).restart();d.fx=d.x;d.fy=d.y}).on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y}).on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null}));
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){sim.stop();for(let i=0;i<300;i++)sim.tick()}
+  const draw=()=>{L.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);N.attr('cx',d=>d.x).attr('cy',d=>d.y);Lb.attr('x',d=>d.x).attr('y',d=>d.y)};
+  sim.on('tick',draw);draw();
+  svg.on('click',()=>select(null));
+  G={sim,N,L,Lb,minLab,nodes};paintGraph();
+}
+function paintGraph(){
+  if(!G.N)return;
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  let on=null;
+  if(sel){on=new Set();if(sel.type==='term'){on.add(sel.id);byTerm.get(sel.id)?.forEach(p=>on.add('p'+p.id))}else{on.add('p'+sel.id);D.posts.find(p=>p.id===sel.id).terms.forEach(k=>on.add(k))}}
+  const m=d=>q&&d.term&&d.term.name.toLowerCase().includes(q);
+  G.N.attr('opacity',d=>!on||on.has(d.id)?1:.15).attr('stroke',d=>m(d)||(sel&&d.id===(sel.type==='term'?sel.id:'p'+sel.id))?'#ff5c8a':'#0a2540').attr('stroke-width',d=>m(d)?3:1.2);
+  G.L.attr('stroke-opacity',d=>!on?.5:(on.has(d.source.id)&&on.has(d.target.id)&&(sel.type==='post'?d.source.id==='p'+sel.id:d.target.id===sel.id))?.95:.05).attr('stroke',d=>on&&on.has(d.source.id)&&on.has(d.target.id)?'#ff5c8a':'#2b5a85');
+  G.Lb.attr('display',d=>(on?on.has(d.id):(byTerm.get(d.id).length>=G.minLab))||m(d)?null:'none');
+}
+document.getElementById('q').addEventListener('input',paintGraph);
+listeners.push(paintGraph);
+
+/* ---------- Karte ---------- */
+let M={};
+const REG={all:null,br:[[-48.5,-24.5],[-34,-6.5]],eu:[[-10,37.5],[17.5,52.5]],alp:[[9.25,46.25],[9.95,46.5]]};
+function buildMap(){
+  const svg=d3.select('#m');svg.selectAll('*').remove();
+  const W=svg.node().clientWidth||800,H=svg.node().clientHeight||600;
+  const places=D.terms.filter(t=>t.kind==='ort');
+  const proj=d3.geoMercator();const path=d3.geoPath(proj);
+  const pts={type:'MultiPoint',coordinates:places.map(p=>[p.lon,p.lat])};
+  proj.fitExtent([[40,40],[W-40,H-40]],pts);
+  const root=svg.append('g');
+  const land=topojson.feature(world,world.objects.countries);
+  root.append('path').datum({type:'Sphere'}).attr('d',path).attr('fill','#071b30');
+  root.append('path').datum(land).attr('d',path).attr('fill','#123456').attr('stroke','#2b5a85').attr('stroke-width',.5).attr('vector-effect','non-scaling-stroke');
+  const g=root.append('g');
+  const C=g.selectAll('circle').data(places).join('circle').attr('cx',d=>proj([d.lon,d.lat])[0]).attr('cy',d=>proj([d.lon,d.lat])[1])
+    .attr('fill','#ff5c8a').attr('fill-opacity',.85).attr('stroke','#fff').style('cursor','pointer')
+    .on('click',(e,d)=>{e.stopPropagation();select({type:'term',id:d.id})});
+  C.append('title').text(d=>d.name);
+  const Lb=g.selectAll('text').data(places).join('text').attr('class','lbl').attr('x',d=>proj([d.lon,d.lat])[0]).attr('y',d=>proj([d.lon,d.lat])[1]).text(d=>d.name);
+  let k=1;
+  const size=()=>{C.attr('r',d=>(4+Math.sqrt(byTerm.get(d.id).length)*3)/k).attr('stroke-width',1/k);Lb.attr('font-size',12/k).attr('dx',d=>(8+Math.sqrt(byTerm.get(d.id).length)*3)/k).attr('dy',4/k).attr('stroke-width',3/k)};
+  const zoom=d3.zoom().scaleExtent([.5,400]).on('zoom',e=>{root.attr('transform',e.transform);k=e.transform.k;size()});
+  svg.call(zoom).on('click',()=>select(null));size();
+  M={svg,zoom,proj,C,W,H};paintMap();
+}
+function goRegion(r){
+  if(!M.svg)return;const b=REG[r];
+  if(!b){M.svg.transition().duration(700).call(M.zoom.transform,d3.zoomIdentity);return}
+  const [a,c]=[M.proj(b[0]),M.proj(b[1])];const x0=Math.min(a[0],c[0]),x1=Math.max(a[0],c[0]),y0=Math.min(a[1],c[1]),y1=Math.max(a[1],c[1]);
+  const s=Math.min(M.W/(x1-x0),M.H/(y1-y0))*.85;
+  M.svg.transition().duration(700).call(M.zoom.transform,d3.zoomIdentity.translate(M.W/2,M.H/2).scale(s).translate(-(x0+x1)/2,-(y0+y1)/2));
+}
+document.getElementById('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goRegion(b.dataset.r)});
+function paintMap(){
+  if(!M.C)return;const hp=hiPosts();
+  M.C.attr('fill',d=>sel&&sel.type==='term'&&sel.id===d.id?'#fff':'#ff5c8a').attr('fill-opacity',d=>!hp||byTerm.get(d.id).some(p=>hp.has(p.id))?.9:.2);
+}
+listeners.push(paintMap);
+
+/* ---------- Zeitleiste ---------- */
+let Z={};
+function buildTime(){
+  const svg=d3.select('#t');svg.selectAll('*').remove();
+  const W=svg.node().clientWidth||800;
+  const rows=[{name:'Alle Beiträge',posts:D.posts,id:null},...D.terms.filter(t=>t.kind==='sach'&&byTerm.get(t.id).length>=4).sort((a,b)=>byTerm.get(b.id).length-byTerm.get(a.id).length).map(t=>({name:t.name,posts:byTerm.get(t.id),id:t.id}))];
+  const left=Math.min(240,W*.38),RH=34,top=36,H=top+rows.length*RH+10+60;
+  svg.attr('height',H).style('min-height',H+'px').style('flex','none');
+  const dates=D.posts.map(p=>new Date(p.date+'T12:00:00'));
+  const x=d3.scaleTime().domain([d3.timeMonth.floor(d3.min(dates)),d3.timeMonth.ceil(d3.max(dates))]).range([left,W-16]);
+  const months=x.ticks(d3.timeMonth.every(W<600?3:1));
+  svg.append('g').selectAll('line').data(months).join('line').attr('x1',x).attr('x2',x).attr('y1',top-6).attr('y2',H-60).attr('stroke','#1d3d5f');
+  svg.append('g').selectAll('text').data(months).join('text').attr('class','tick').attr('x',x).attr('y',top-12).attr('text-anchor','middle').text(d=>d.getMonth()===0?d.getFullYear():d.toLocaleDateString('de-DE',{month:'short'}));
+  const R=svg.append('g').selectAll('g').data(rows).join('g').attr('transform',(d,i)=>`translate(0,${top+i*RH+(i?20:0)})`);
+  R.append('text').attr('class','tick').attr('x',16).attr('y',RH/2+4).attr('fill',d=>d.id?'#fff':'#8fd3ff').style('cursor',d=>d.id?'pointer':null).text(d=>d.name.length>34?d.name.slice(0,32)+'…':d.name).on('click',(e,d)=>d.id&&select({type:'term',id:d.id})).append('title').text(d=>d.name);
+  R.append('line').attr('x1',left).attr('x2',W-16).attr('y1',RH/2).attr('y2',RH/2).attr('stroke','#2b5a85');
+  const D2=R.selectAll('circle').data(r=>{const seen={};return r.posts.map(p=>{const k=p.date;seen[k]=(seen[k]||0)+1;return{p,off:(seen[k]-1)*7}})}).join('circle')
+    .attr('cx',d=>x(new Date(d.p.date+'T12:00:00'))+d.off).attr('cy',RH/2).attr('r',5).attr('stroke','#0a2540').style('cursor','pointer')
+    .on('click',(e,d)=>select({type:'post',id:d.p.id}));
+  D2.append('title').text(d=>d.p.title+' · '+fmt(d.p.date));
+  Z={D2};paintTime();
+}
+function paintTime(){if(!Z.D2)return;const hp=hiPosts();Z.D2.attr('fill',d=>hp&&hp.has(d.p.id)?'#ff5c8a':'#fff').attr('r',d=>hp&&hp.has(d.p.id)?7:5).attr('opacity',d=>!hp||hp.has(d.p.id)?1:.35)}
+listeners.push(paintTime);
+
+/* ---------- Routing ---------- */
+const route=()=>({karte:'karte',zeit:'zeit'})[location.hash.slice(1)]||'graph';
+const built={};
+function show(){
+  const r=route();
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+r));
+  document.querySelectorAll('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+r));
+  if(!D)return;
+  if(!built[r]){built[r]=1;({graph:()=>setMode(mode),karte:buildMap,zeit:buildTime})[r]()}
+}
+addEventListener('hashchange',show);
+let rt,lw=0;const ro=new ResizeObserver(()=>{const w=innerWidth;if(w===lw)return;const first=!lw;lw=w;if(first)return;clearTimeout(rt);rt=setTimeout(()=>{if(!D)return;for(const k in built)delete built[k];show()},250)});
+
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('welt.json').then(r=>r.json())]).then(([d,w])=>{
+  D=d;world=w;T=new Map(d.terms.map(t=>[t.id,t]));byTerm=new Map(d.terms.map(t=>[t.id,[]]));
+  d.posts.forEach(p=>p.terms.forEach(k=>byTerm.get(k).push(p)));
+  document.getElementById('built').textContent=fmt(d.built);
+  document.getElementById('load').remove();
+  show();ro.observe(document.querySelector('main'));
+}).catch(e=>{document.getElementById('load').textContent='Die Daten konnten nicht geladen werden.'});
+show();
+}
+</script>
+</body>
+</html>
