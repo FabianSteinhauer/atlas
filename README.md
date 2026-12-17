@@ -1,4 +1,4 @@
-# Atlas zu *Unter dem Gesetz*
+# Graphische Züge – Atlas zu *Unter dem Gesetz*
 
 Graph, Karte und Zeitleiste der Beiträge von [unterdemgesetz.de](https://unterdemgesetz.de/), erreichbar unter <https://atlas.unterdemgesetz.de/>.
 
