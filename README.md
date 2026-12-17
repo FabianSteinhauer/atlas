@@ -10,6 +10,6 @@ Graph, Karte und Zeitleiste der Beiträge von [unterdemgesetz.de](https://unterd
 
 `data.json` wird jeden Morgen von der Action *Daten aktualisieren* aus der öffentlichen WordPress-API neu gebaut (`scripts/build.py`).
 Personen- und Ortsregister sind Schlagwörter, das Sachregister sind Kategorien.
-Ein neuer Ort braucht einen Eintrag mit Koordinaten in `orte.json`, sonst erscheint er als Person.
+Ein neuer Ort wird erkannt, wenn in der Beschreibung seines Schlagworts in WordPress Koordinaten stehen, etwa `-8.05, -34.88` (Breite, Länge). Sonst erscheint er als Person. Die Orte von 2026 stehen zusätzlich in `orte.json`.
 
 Kartengrundlage: Natural Earth über [world-atlas](https://github.com/topojson/world-atlas) (`welt.json`).

@@ -1,9 +1,10 @@
 """Baut data.json aus der öffentlichen WordPress.com-API von unterdemgesetz.de.
 
 Sachregister = Kategorien, Personen- und Ortsregister = Schlagwörter.
-Ein Schlagwort gilt als Ort, wenn sein Slug in orte.json steht (dort mit Koordinaten).
+Ein Schlagwort gilt als Ort, wenn in seiner Beschreibung in WordPress Koordinaten stehen
+(z. B. "-8.05, -34.88") oder wenn sein Slug in orte.json steht.
 """
-import html, json, sys, urllib.request, datetime
+import html, json, re, sys, urllib.request, datetime
 
 API = "https://public-api.wordpress.com/wp/v2/sites/unterdemgesetz.de/"
 
@@ -29,10 +30,27 @@ def get_all(endpoint, fields):
     return out
 
 
+COORDS = re.compile(r"(-?\d{1,2}(?:[.,]\d+)?)\s*[,;/ ]\s*(-?\d{1,3}(?:[.,]\d+)?)")
+
+
+def coords(text):
+    m = COORDS.search(html.unescape(re.sub(r"<[^>]+>", " ", text or "")))
+    if not m:
+        return None
+    lat, lon = (float(x.replace(",", ".")) for x in m.groups())
+    if -90 <= lat <= 90 and -180 <= lon <= 180:
+        return {"lat": lat, "lon": lon}
+    return None
+
+
 def main():
     places = json.load(open("orte.json", encoding="utf-8"))
     posts = get_all("posts", "id,date,link,title,categories,tags")
-    tags = {t["id"]: t for t in get_all("tags", "id,name,slug,link")}
+    tags = {t["id"]: t for t in get_all("tags", "id,name,slug,link,description")}
+    for t in tags.values():
+        c = coords(t.get("description"))
+        if c:
+            places[t["slug"]] = c
     cats = {c["id"]: c for c in get_all("categories", "id,name,slug,link")}
     terms, out = {}, []
     for p in sorted(posts, key=lambda p: p["date"], reverse=True):
