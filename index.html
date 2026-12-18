@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Graphische Züge – Unter dem Gesetz</title>
-<meta name="claude:search" content="Graphische Züge, ein interaktiver Atlas zum Blog Unter dem Gesetz: ein Netzwerkgraph der Beiträge, umschaltbar nach Personen, Orten und Sachregister, eine Weltkarte der Orte und eine Zeitleiste aller Beiträge. Dunkelblauer Grund mit hellblauen und pinken Markierungen; jedes Element verlinkt auf die Beiträge.">
+<meta name="claude:search" content="Graphische Züge, ein interaktiver Atlas zum Blog Unter dem Gesetz: ein Netzwerkgraph der Beiträge, umschaltbar nach Personen, Orten und Sachregister, eine Weltkarte der Orte und eine Zeitleiste aller Beiträge. Weißer Grund, schwarze Beitragspunkte und rote Abstufungen für Personen, Orte und Sachregister; jedes Element verlinkt auf die Beiträge.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--sky:#8fd3ff;--pink:#ff5c8a;--ink:#fff;--dim:#9fb3c8;--line:#1d3d5f}
+:root{color-scheme:light;--bg:#fff;--deep:#f4f2f1;--sky:#b3121f;--pink:#c8102e;--ink:#111;--dim:#6b6b6b;--line:#dcdcdc}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 a{color:var(--sky)}
@@ -17,7 +17,7 @@ h1{font-weight:300;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0}
 h1 small{display:block;font-size:16px;color:var(--dim);font-weight:400;margin-top:6px}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav a,.seg button,.pre button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);padding:10px 16px;min-height:44px;border-radius:999px;cursor:pointer;text-decoration:none}
-nav a[aria-current],.seg button[aria-pressed=true],.pre button:hover{background:var(--sky);color:var(--bg);border-color:var(--sky)}
+nav a[aria-current],.seg button[aria-pressed=true],.pre button:hover{background:#111;color:#fff;border-color:#111}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;border-top:1px solid var(--line);min-height:calc(100vh - 120px)}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
@@ -58,19 +58,19 @@ footer{padding:14px clamp(16px,3vw,32px);color:var(--dim);font-size:13px;border-
 <div class="bar">
 <div class="seg" id="mode"><button data-m="person">Personen</button><button data-m="ort">Orte</button><button data-m="sach">Sachregister</button></div>
 <input type="search" id="q" placeholder="Suchen …" aria-label="Im Graphen suchen">
-<span class="hint">Weiße Punkte sind Beiträge. Ziehen, zoomen, anklicken.</span>
+<span class="hint">Schwarze Punkte sind Beiträge. Ziehen, zoomen, anklicken.</span>
 </div>
 <svg id="g"></svg>
 </section>
 <section class="view" id="v-karte">
 <div class="bar">
 <div class="pre" id="pre"><button data-r="all">Alle Orte</button><button data-r="br">Pernambuco und Brasilien</button><button data-r="eu">Europa</button><button data-r="alp">Engadin und Bergell</button></div>
-<span class="hint">Kreisgröße = Zahl der Beiträge.</span>
+<span class="hint">Kreisgröße und Farbton = Zahl der Beiträge. Hineinzoomen zeigt alle Namen.</span>
 </div>
 <svg id="m"></svg>
 </section>
 <section class="view" id="v-zeit">
-<div class="bar"><span class="hint">Jeder Punkt ist ein Beitrag. Oben alle, darunter die größeren Sachregister-Einträge. Eine Auswahl im Graphen oder auf der Karte wird hier pink markiert.</span></div>
+<div class="bar"><span class="hint">Jeder Punkt ist ein Beitrag. Oben alle, darunter die größeren Sachregister-Einträge. Eine Auswahl im Graphen oder auf der Karte wird hier rot markiert.</span></div>
 <svg id="t"></svg>
 </section>
 </div>
@@ -116,14 +116,14 @@ function buildGraph(){
   const W=svg.node().clientWidth||800,H=svg.node().clientHeight||600;
   const terms=D.terms.filter(t=>t.kind===mode);
   const posts=D.posts.filter(p=>p.terms.some(k=>T.get(k).kind===mode));
-  const nodes=[...posts.map(p=>({id:'p'+p.id,post:p,r:3.5})),...terms.map(t=>({id:t.id,term:t,r:4+Math.sqrt(byTerm.get(t.id).length)*3}))];
+  const nodes=[...posts.map(p=>({id:'p'+p.id,post:p,r:4})),...terms.map(t=>({id:t.id,term:t,r:3+Math.sqrt(byTerm.get(t.id).length)*2.2}))];
   const links=[];posts.forEach(p=>p.terms.forEach(k=>{if(T.get(k).kind===mode)links.push({source:'p'+p.id,target:k})}));
   const root=svg.append('g');
   svg.call(d3.zoom().scaleExtent([.3,6]).on('zoom',e=>root.attr('transform',e.transform)));
-  const col=mode==='ort'?'#ff5c8a':'#8fd3ff';
-  const L=root.append('g').attr('stroke','#2b5a85').attr('stroke-opacity',.55).selectAll('line').data(links).join('line');
+  const mx=d3.max(terms,t=>byTerm.get(t.id).length)||1;const shade=d3.scaleSqrt().domain([1,mx]).range(['#f4b9bf','#6e0716']).interpolate(d3.interpolateLab).clamp(true);const col=d=>shade(byTerm.get(d.term.id).length);
+  const L=root.append('g').attr('stroke','#c9c9c9').attr('stroke-opacity',.55).selectAll('line').data(links).join('line');
   const N=root.append('g').selectAll('circle').data(nodes).join('circle')
-    .attr('r',d=>d.r).attr('fill',d=>d.post?'#fff':col).attr('stroke','#0a2540').attr('stroke-width',1.2).style('cursor','pointer')
+    .attr('r',d=>d.r).attr('fill',d=>d.post?'#111':col(d)).attr('stroke','#fff').attr('stroke-width',1.2).style('cursor','pointer')
     .on('click',(e,d)=>{e.stopPropagation();select(d.post?{type:'post',id:d.post.id}:{type:'term',id:d.term.id})});
   N.append('title').text(d=>d.post?d.post.title:d.term.name);
   const minLab=mode==='sach'?3:mode==='person'?10:1;
@@ -144,8 +144,8 @@ function paintGraph(){
   let on=null;
   if(sel){on=new Set();if(sel.type==='term'){on.add(sel.id);byTerm.get(sel.id)?.forEach(p=>on.add('p'+p.id))}else{on.add('p'+sel.id);D.posts.find(p=>p.id===sel.id).terms.forEach(k=>on.add(k))}}
   const m=d=>q&&d.term&&d.term.name.toLowerCase().includes(q);
-  G.N.attr('opacity',d=>!on||on.has(d.id)?1:.15).attr('stroke',d=>m(d)||(sel&&d.id===(sel.type==='term'?sel.id:'p'+sel.id))?'#ff5c8a':'#0a2540').attr('stroke-width',d=>m(d)?3:1.2);
-  G.L.attr('stroke-opacity',d=>!on?.5:(on.has(d.source.id)&&on.has(d.target.id)&&(sel.type==='post'?d.source.id==='p'+sel.id:d.target.id===sel.id))?.95:.05).attr('stroke',d=>on&&on.has(d.source.id)&&on.has(d.target.id)?'#ff5c8a':'#2b5a85');
+  G.N.attr('opacity',d=>!on||on.has(d.id)?1:.15).attr('stroke',d=>m(d)||(sel&&d.id===(sel.type==='term'?sel.id:'p'+sel.id))?'#111':'#fff').attr('stroke-width',d=>m(d)?3:1.2);
+  G.L.attr('stroke-opacity',d=>!on?.5:(on.has(d.source.id)&&on.has(d.target.id)&&(sel.type==='post'?d.source.id==='p'+sel.id:d.target.id===sel.id))?.95:.05).attr('stroke',d=>on&&on.has(d.source.id)&&on.has(d.target.id)?'#c8102e':'#c9c9c9');
   G.Lb.attr('display',d=>(on?on.has(d.id):(byTerm.get(d.id).length>=G.minLab))||m(d)?null:'none');
 }
 document.getElementById('q').addEventListener('input',paintGraph);
@@ -163,19 +163,33 @@ function buildMap(){
   proj.fitExtent([[40,40],[W-40,H-40]],pts);
   const root=svg.append('g');
   const land=topojson.feature(world,world.objects.countries);
-  root.append('path').datum({type:'Sphere'}).attr('d',path).attr('fill','#071b30');
-  root.append('path').datum(land).attr('d',path).attr('fill','#123456').attr('stroke','#2b5a85').attr('stroke-width',.5).attr('vector-effect','non-scaling-stroke');
+  root.append('path').datum({type:'Sphere'}).attr('d',path).attr('fill','#fff');
+  root.append('path').datum(land).attr('d',path).attr('fill','#ececec').attr('stroke','#bdbdbd').attr('stroke-width',.5).attr('vector-effect','non-scaling-stroke');
   const g=root.append('g');
+  const pmx=d3.max(places,t=>byTerm.get(t.id).length)||1;const pshade=d3.scaleSqrt().domain([1,pmx]).range(['#ef8a95','#6e0716']).interpolate(d3.interpolateLab).clamp(true);M.shade=d=>pshade(byTerm.get(d.id).length);
   const C=g.selectAll('circle').data(places).join('circle').attr('cx',d=>proj([d.lon,d.lat])[0]).attr('cy',d=>proj([d.lon,d.lat])[1])
-    .attr('fill','#ff5c8a').attr('fill-opacity',.85).attr('stroke','#fff').style('cursor','pointer')
+    .attr('fill',d=>pshade(byTerm.get(d.id).length)).attr('fill-opacity',.9).attr('stroke','#fff').style('cursor','pointer')
     .on('click',(e,d)=>{e.stopPropagation();select({type:'term',id:d.id})});
   C.append('title').text(d=>d.name);
   const Lb=g.selectAll('text').data(places).join('text').attr('class','lbl').attr('x',d=>proj([d.lon,d.lat])[0]).attr('y',d=>proj([d.lon,d.lat])[1]).text(d=>d.name);
-  let k=1;
-  const size=()=>{C.attr('r',d=>(4+Math.sqrt(byTerm.get(d.id).length)*3)/k).attr('stroke-width',1/k);Lb.attr('font-size',12/k).attr('dx',d=>(8+Math.sqrt(byTerm.get(d.id).length)*3)/k).attr('dy',4/k).attr('stroke-width',3/k)};
-  const zoom=d3.zoom().scaleExtent([.5,400]).on('zoom',e=>{root.attr('transform',e.transform);k=e.transform.k;size()});
+  let k=1,tf=d3.zoomIdentity;
+  const rad=d=>2.5+Math.sqrt(byTerm.get(d.id).length)*1.6;
+  const order=places.slice().sort((a,b)=>byTerm.get(b.id).length-byTerm.get(a.id).length);
+  const size=()=>{
+    C.attr('r',d=>rad(d)/k).attr('stroke-width',.8/k);
+    Lb.attr('font-size',11/k).attr('dx',d=>(rad(d)+3)/k).attr('dy',4/k).attr('stroke-width',3/k);
+    const boxes=[],show=new Set();
+    for(const d of order){
+      const [px,py]=proj([d.lon,d.lat]);const x=tf.applyX(px),y=tf.applyY(py),r=rad(d);
+      const bx={x0:x+r+2,x1:x+r+4+d.name.length*6.2,y0:y-8,y1:y+6};
+      boxes.push({x0:x-r,x1:x+r,y0:y-r,y1:y+r,dot:1});
+      if(!boxes.some(o=>o!==boxes[boxes.length-1]&&o.x0<bx.x1&&bx.x0<o.x1&&o.y0<bx.y1&&bx.y0<o.y1)){boxes.push(bx);show.add(d.id)}
+    }
+    Lb.attr('display',d=>show.has(d.id)||(sel&&sel.id===d.id)?null:'none');
+  };
+  const zoom=d3.zoom().scaleExtent([.5,400]).on('zoom',e=>{root.attr('transform',e.transform);tf=e.transform;k=tf.k;size()});
   svg.call(zoom).on('click',()=>select(null));size();
-  M={svg,zoom,proj,C,W,H};paintMap();
+  M={svg,zoom,proj,C,W,H,shade:M.shade};paintMap();
 }
 function goRegion(r){
   if(!M.svg)return;const b=REG[r];
@@ -187,7 +201,7 @@ function goRegion(r){
 document.getElementById('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goRegion(b.dataset.r)});
 function paintMap(){
   if(!M.C)return;const hp=hiPosts();
-  M.C.attr('fill',d=>sel&&sel.type==='term'&&sel.id===d.id?'#fff':'#ff5c8a').attr('fill-opacity',d=>!hp||byTerm.get(d.id).some(p=>hp.has(p.id))?.9:.2);
+  M.C.attr('fill',d=>sel&&sel.type==='term'&&sel.id===d.id?'#111':M.shade(d)).attr('fill-opacity',d=>!hp||byTerm.get(d.id).some(p=>hp.has(p.id))?.9:.2);
 }
 listeners.push(paintMap);
 
@@ -202,18 +216,18 @@ function buildTime(){
   const dates=D.posts.map(p=>new Date(p.date+'T12:00:00'));
   const x=d3.scaleTime().domain([d3.timeMonth.floor(d3.min(dates)),d3.timeMonth.ceil(d3.max(dates))]).range([left,W-16]);
   const months=x.ticks(d3.timeMonth.every(W<600?3:1));
-  svg.append('g').selectAll('line').data(months).join('line').attr('x1',x).attr('x2',x).attr('y1',top-6).attr('y2',H-60).attr('stroke','#1d3d5f');
+  svg.append('g').selectAll('line').data(months).join('line').attr('x1',x).attr('x2',x).attr('y1',top-6).attr('y2',H-60).attr('stroke','#ececec');
   svg.append('g').selectAll('text').data(months).join('text').attr('class','tick').attr('x',x).attr('y',top-12).attr('text-anchor','middle').text(d=>d.getMonth()===0?d.getFullYear():d.toLocaleDateString('de-DE',{month:'short'}));
   const R=svg.append('g').selectAll('g').data(rows).join('g').attr('transform',(d,i)=>`translate(0,${top+i*RH+(i?20:0)})`);
-  R.append('text').attr('class','tick').attr('x',16).attr('y',RH/2+4).attr('fill',d=>d.id?'#fff':'#8fd3ff').style('cursor',d=>d.id?'pointer':null).text(d=>d.name.length>34?d.name.slice(0,32)+'…':d.name).on('click',(e,d)=>d.id&&select({type:'term',id:d.id})).append('title').text(d=>d.name);
-  R.append('line').attr('x1',left).attr('x2',W-16).attr('y1',RH/2).attr('y2',RH/2).attr('stroke','#2b5a85');
+  R.append('text').attr('class','tick').attr('x',16).attr('y',RH/2+4).attr('fill',d=>d.id?'#111':'#c8102e').style('cursor',d=>d.id?'pointer':null).text(d=>d.name.length>34?d.name.slice(0,32)+'…':d.name).on('click',(e,d)=>d.id&&select({type:'term',id:d.id})).append('title').text(d=>d.name);
+  R.append('line').attr('x1',left).attr('x2',W-16).attr('y1',RH/2).attr('y2',RH/2).attr('stroke','#d0d0d0');
   const D2=R.selectAll('circle').data(r=>{const seen={};return r.posts.map(p=>{const k=p.date;seen[k]=(seen[k]||0)+1;return{p,off:(seen[k]-1)*7}})}).join('circle')
-    .attr('cx',d=>x(new Date(d.p.date+'T12:00:00'))+d.off).attr('cy',RH/2).attr('r',5).attr('stroke','#0a2540').style('cursor','pointer')
+    .attr('cx',d=>x(new Date(d.p.date+'T12:00:00'))+d.off).attr('cy',RH/2).attr('r',5).attr('stroke','#fff').style('cursor','pointer')
     .on('click',(e,d)=>select({type:'post',id:d.p.id}));
   D2.append('title').text(d=>d.p.title+' · '+fmt(d.p.date));
   Z={D2};paintTime();
 }
-function paintTime(){if(!Z.D2)return;const hp=hiPosts();Z.D2.attr('fill',d=>hp&&hp.has(d.p.id)?'#ff5c8a':'#fff').attr('r',d=>hp&&hp.has(d.p.id)?7:5).attr('opacity',d=>!hp||hp.has(d.p.id)?1:.35)}
+function paintTime(){if(!Z.D2)return;const hp=hiPosts();Z.D2.attr('fill',d=>hp&&hp.has(d.p.id)?'#c8102e':'#111').attr('r',d=>hp&&hp.has(d.p.id)?7:5).attr('opacity',d=>!hp||hp.has(d.p.id)?1:.35)}
 listeners.push(paintTime);
 
 /* ---------- Routing ---------- */
