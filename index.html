@@ -70,7 +70,7 @@ footer{padding:14px clamp(16px,3vw,32px);color:var(--dim);font-size:13px;border-
 <svg id="m"></svg>
 </section>
 <section class="view" id="v-zeit">
-<div class="bar"><span class="hint">Jeder Punkt ist ein Beitrag. Oben alle, darunter die größeren Sachregister-Einträge. Eine Auswahl im Graphen oder auf der Karte wird hier rot markiert.</span></div>
+<div class="bar"><div class="seg"><button id="zall" aria-pressed="false">Alle Sachregister zeigen</button></div><span class="hint">Oben die Beiträge je Monat, darunter jeder Beitrag als Punkt. Eine Auswahl wird rot markiert.</span></div>
 <svg id="t"></svg>
 </section>
 </div>
@@ -206,28 +206,49 @@ function paintMap(){
 listeners.push(paintMap);
 
 /* ---------- Zeitleiste ---------- */
-let Z={};
+let Z={},allRows=false;
+document.getElementById('zall').addEventListener('click',e=>{allRows=!allRows;e.currentTarget.setAttribute('aria-pressed',allRows);e.currentTarget.textContent=allRows?'Nur die zehn größten Sachregister':'Alle Sachregister zeigen';buildTime()});
 function buildTime(){
   const svg=d3.select('#t');svg.selectAll('*').remove();
   const W=svg.node().clientWidth||800;
-  const rows=[{name:'Alle Beiträge',posts:D.posts,id:null},...D.terms.filter(t=>t.kind==='sach'&&byTerm.get(t.id).length>=4).sort((a,b)=>byTerm.get(b.id).length-byTerm.get(a.id).length).map(t=>({name:t.name,posts:byTerm.get(t.id),id:t.id}))];
-  const left=Math.min(240,W*.38),RH=34,top=36,H=top+rows.length*RH+10+60;
+  let rows=D.terms.filter(t=>t.kind==='sach').sort((a,b)=>byTerm.get(b.id).length-byTerm.get(a.id).length||a.name.localeCompare(b.name,'de')).map(t=>({name:t.name,posts:byTerm.get(t.id),id:t.id}));
+  if(!allRows)rows=rows.slice(0,10);
+  const left=Math.min(260,W*.36),right=W-20,RH=26,HH=110,top=34,y0=top+HH+34,H=y0+rows.length*RH+20;
   svg.attr('height',H).style('min-height',H+'px').style('flex','none');
   const dates=D.posts.map(p=>new Date(p.date+'T12:00:00'));
-  const x=d3.scaleTime().domain([d3.timeMonth.floor(d3.min(dates)),d3.timeMonth.ceil(d3.max(dates))]).range([left,W-16]);
-  const months=x.ticks(d3.timeMonth.every(W<600?3:1));
-  svg.append('g').selectAll('line').data(months).join('line').attr('x1',x).attr('x2',x).attr('y1',top-6).attr('y2',H-60).attr('stroke','#ececec');
-  svg.append('g').selectAll('text').data(months).join('text').attr('class','tick').attr('x',x).attr('y',top-12).attr('text-anchor','middle').text(d=>d.getMonth()===0?d.getFullYear():d.toLocaleDateString('de-DE',{month:'short'}));
-  const R=svg.append('g').selectAll('g').data(rows).join('g').attr('transform',(d,i)=>`translate(0,${top+i*RH+(i?20:0)})`);
-  R.append('text').attr('class','tick').attr('x',16).attr('y',RH/2+4).attr('fill',d=>d.id?'#111':'#c8102e').style('cursor',d=>d.id?'pointer':null).text(d=>d.name.length>34?d.name.slice(0,32)+'…':d.name).on('click',(e,d)=>d.id&&select({type:'term',id:d.id})).append('title').text(d=>d.name);
-  R.append('line').attr('x1',left).attr('x2',W-16).attr('y1',RH/2).attr('y2',RH/2).attr('stroke','#d0d0d0');
-  const D2=R.selectAll('circle').data(r=>{const seen={};return r.posts.map(p=>{const k=p.date;seen[k]=(seen[k]||0)+1;return{p,off:(seen[k]-1)*7}})}).join('circle')
-    .attr('cx',d=>x(new Date(d.p.date+'T12:00:00'))+d.off).attr('cy',RH/2).attr('r',5).attr('stroke','#fff').style('cursor','pointer')
+  const x=d3.scaleTime().domain([d3.timeMonth.floor(d3.min(dates)),d3.timeMonth.offset(d3.timeMonth.floor(d3.max(dates)),1)]).range([left,right]);
+  const months=d3.timeMonth.range(x.domain()[0],x.domain()[1]);
+  const step=W<700?3:1;
+  svg.append('g').selectAll('line').data(months).join('line').attr('x1',x).attr('x2',x).attr('y1',top-4).attr('y2',H-10).attr('stroke',d=>d.getMonth()===0?'#bbb':'#f0f0f0');
+  svg.append('g').selectAll('text').data(months.filter((d,i)=>i%step===0)).join('text').attr('class','tick').attr('x',d=>x(d)+3).attr('y',top-10).text(d=>d.getMonth()===0?d.getFullYear():d.toLocaleDateString('de-DE',{month:'short'}));
+  /* Monatsbalken */
+  const bym=d3.group(D.posts,p=>p.date.slice(0,7));
+  const mx=d3.max(months,m=>(bym.get(d3.timeFormat('%Y-%m')(m))||[]).length)||1;
+  const bh=d3.scaleLinear().domain([0,mx]).range([0,HH-18]);
+  svg.append('text').attr('class','tick').attr('x',16).attr('y',top+HH/2).attr('fill','#111').text('Beiträge je Monat');
+  const bw=d=>Math.max(2,x(d3.timeMonth.offset(d,1))-x(d)-3);
+  const B=svg.append('g').selectAll('g').data(months).join('g').attr('transform',d=>`translate(${x(d)+1.5},0)`);
+  B.append('rect').attr('class','all').attr('width',bw).attr('y',d=>top+HH-bh((bym.get(d3.timeFormat('%Y-%m')(d))||[]).length)).attr('height',d=>bh((bym.get(d3.timeFormat('%Y-%m')(d))||[]).length)).attr('fill','#111');
+  B.append('rect').attr('class','hi').attr('width',bw).attr('fill','#c8102e');
+  B.append('text').attr('class','tick').attr('x',d=>bw(d)/2).attr('text-anchor','middle').attr('y',d=>top+HH-bh((bym.get(d3.timeFormat('%Y-%m')(d))||[]).length)-4).text(d=>(bym.get(d3.timeFormat('%Y-%m')(d))||[]).length||'');
+  B.append('title').text(d=>d.toLocaleDateString('de-DE',{month:'long',year:'numeric'})+': '+(bym.get(d3.timeFormat('%Y-%m')(d))||[]).length+' Beiträge');
+  svg.append('text').attr('class','tick').attr('x',16).attr('y',y0-12).attr('fill','#111').text(allRows?'Alle Sachregister':'Die zehn größten Sachregister');
+  /* Zeilen */
+  const R=svg.append('g').selectAll('g').data(rows).join('g').attr('transform',(d,i)=>`translate(0,${y0+i*RH})`);
+  R.append('rect').attr('x',0).attr('width',W).attr('height',RH).attr('fill',(d,i)=>i%2?'#fff':'#f7f6f5');
+  R.append('text').attr('class','tick').attr('x',16).attr('y',RH/2+4).attr('fill','#111').style('cursor','pointer').text(d=>(d.name.length>36?d.name.slice(0,34)+'…':d.name)+' ('+d.posts.length+')').on('click',(e,d)=>select({type:'term',id:d.id})).append('title').text(d=>d.name);
+  const D2=R.selectAll('circle').data(r=>{const seen={};return r.posts.map(p=>{const k=p.date;seen[k]=(seen[k]||0)+1;return{p,off:(seen[k]-1)*4}})}).join('circle')
+    .attr('cx',d=>x(new Date(d.p.date+'T12:00:00'))+d.off).attr('cy',RH/2).attr('r',3.5).style('cursor','pointer')
     .on('click',(e,d)=>select({type:'post',id:d.p.id}));
   D2.append('title').text(d=>d.p.title+' · '+fmt(d.p.date));
-  Z={D2};paintTime();
+  Z={D2,B,bym,bh,top,HH};paintTime();
 }
-function paintTime(){if(!Z.D2)return;const hp=hiPosts();Z.D2.attr('fill',d=>hp&&hp.has(d.p.id)?'#c8102e':'#111').attr('r',d=>hp&&hp.has(d.p.id)?7:5).attr('opacity',d=>!hp||hp.has(d.p.id)?1:.35)}
+function paintTime(){
+  if(!Z.D2)return;const hp=hiPosts();
+  Z.D2.attr('fill',d=>hp&&hp.has(d.p.id)?'#c8102e':'#111').attr('r',d=>hp&&hp.has(d.p.id)?5:3.5).attr('opacity',d=>!hp||hp.has(d.p.id)?1:.25);
+  Z.B.select('rect.all').attr('fill',hp?'#d6d6d6':'#111');
+  Z.B.select('rect.hi').each(function(d){const n=hp?(Z.bym.get(d3.timeFormat('%Y-%m')(d))||[]).filter(p=>hp.has(p.id)).length:0;d3.select(this).attr('y',Z.top+Z.HH-Z.bh(n)).attr('height',Z.bh(n))});
+}
 listeners.push(paintTime);
 
 /* ---------- Routing ---------- */
