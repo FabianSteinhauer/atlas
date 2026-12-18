@@ -127,7 +127,7 @@ function buildGraph(){
     .on('click',(e,d)=>{e.stopPropagation();select(d.post?{type:'post',id:d.post.id}:{type:'term',id:d.term.id})});
   N.append('title').text(d=>d.post?d.post.title:d.term.name);
   const minLab=mode==='sach'?3:mode==='person'?10:1;
-  const Lb=root.append('g').selectAll('text').data(nodes.filter(d=>d.term)).join('text').attr('class','lbl').attr('dy',-8).attr('text-anchor','middle').text(d=>d.term.name.split(',')[0]);
+  const Lb=root.append('g').selectAll('text').data(nodes.filter(d=>d.term)).join('text').attr('class','lbl').attr('dy',-8).attr('text-anchor','middle').text(d=>d.term.kind==='person'?d.term.name.split(',')[0]:d.term.name);
   const sim=d3.forceSimulation(nodes).force('link',d3.forceLink(links).id(d=>d.id).distance(mode==='sach'?40:30).strength(.25))
     .force('charge',d3.forceManyBody().strength(d=>d.term?-60-d.r*6:-25)).force('center',d3.forceCenter(W/2,H/2)).force('x',d3.forceX(W/2).strength(.04)).force('y',d3.forceY(H/2).strength(.06))
     .force('coll',d3.forceCollide(d=>d.r+2));
