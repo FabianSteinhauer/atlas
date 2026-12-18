@@ -65,7 +65,7 @@ footer{padding:14px clamp(16px,3vw,32px);color:var(--dim);font-size:13px;border-
 <section class="view" id="v-karte">
 <div class="bar">
 <div class="pre" id="pre"><button data-r="all">Alle Orte</button><button data-r="br">Pernambuco und Brasilien</button><button data-r="eu">Europa</button><button data-r="alp">Engadin und Bergell</button></div>
-<span class="hint">Kreisgröße und Farbton = Zahl der Beiträge. Hineinzoomen zeigt alle Namen.</span>
+<span class="hint">Kreisgröße und Farbton = Zahl der Beiträge. Den Namen zeigt ein Klick auf den Punkt.</span>
 </div>
 <svg id="m"></svg>
 </section>
@@ -185,7 +185,7 @@ function buildMap(){
       boxes.push({x0:x-r,x1:x+r,y0:y-r,y1:y+r,dot:1});
       if(!boxes.some(o=>o!==boxes[boxes.length-1]&&o.x0<bx.x1&&bx.x0<o.x1&&o.y0<bx.y1&&bx.y0<o.y1)){boxes.push(bx);show.add(d.id)}
     }
-    Lb.attr('display',d=>show.has(d.id)||(sel&&sel.id===d.id)?null:'none');
+    Lb.attr('display','none');
   };
   const zoom=d3.zoom().scaleExtent([.5,400]).on('zoom',e=>{root.attr('transform',e.transform);tf=e.transform;k=tf.k;size()});
   svg.call(zoom).on('click',()=>select(null));size();
